@@ -293,6 +293,15 @@ body:has(.lw) main{padding:0!important;margin:0!important;max-width:none!importa
 .rm .fg button{font-size:10.5px!important;letter-spacing:-.1px}
 .rm .fg{flex:none}
 </style>
+<style>
+@media screen{
+#sj-exp,#sj-imp{position:fixed;left:12px;bottom:88px;z-index:55;border:0;border-radius:999px;padding:9px 14px;color:#fff;font-weight:600;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3);background:#3f8a72;margin:0;display:none}
+@media(min-width:821px){#sj-exp,#sj-imp{bottom:16px}}
+#sj-exp.dirty{background:#d97706}
+}
+@media print{#sj-exp,#sj-imp,#sj-file{display:none!important}}
+#sj-file{display:none}
+</style>
 </head><body>
 <header><div id="who"></div></header>
 <nav id="nav"></nav><main id="m"></main><div id="pv"></div><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -302,7 +311,7 @@ body:has(.lw) main{padding:0!important;margin:0!important;max-width:none!importa
  const rd=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
  const wr=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
  const users=()=>rd('v2_users',{});
- const saveUsers=u=>wr('v2_users',u);
+ const saveUsers=u=>{wr('v2_users',u);localStorage.setItem('v2_sj_dirty','1')};
  const pend=()=>rd('v2_pending',{});
  const rnd=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
  const ok=d=>({data:d,error:null});
@@ -377,7 +386,7 @@ body:has(.lw) main{padding:0!important;margin:0!important;max-width:none!importa
 
  const rpc=async(name,args)=>{
   try{
-   if(name=='has_admin')return ok(hasAdmin());
+   if(name=='has_admin')return ok(Object.keys(users()).length>0);
    if(name=='admin_delete_school'){const us=users();for(const k of Object.keys(us))if(us[k].email==args.p_email&&us[k].role=='user')delete us[k];saveUsers(us);return ok(null)}
    if(name=='admin_set_password'){
     const us=users();const u=Object.values(us).find(x=>x.id==args.p_user);
@@ -730,7 +739,7 @@ let LR='b';const setLR=r=>{LR=r;draw()};
 const SVGI='<svg viewBox="0 0 160 150"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fe9ff"/><stop offset="1" stop-color="#6a4dff"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f6ff"/><stop offset="1" stop-color="#7fb4ff"/></linearGradient><filter id="lgf" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#lgf)"><path d="M52 66V50a28 28 0 0 1 56 0v16" fill="none" stroke="url(#lg1)" stroke-width="13" stroke-linecap="round"/><rect x="38" y="64" width="84" height="64" rx="16" fill="url(#lg2)"/><circle cx="80" cy="90" r="8" fill="#241a8a"/><rect x="76" y="94" width="8" height="18" rx="4" fill="#241a8a"/><ellipse cx="80" cy="96" rx="68" ry="20" fill="none" stroke="url(#lg1)" stroke-width="3" transform="rotate(-14 80 96)" opacity=".9"/></g></svg>';
 const LIC={m:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>',l:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.2"/></svg>',u:'<svg viewBox="0 0 24 24"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/></svg>',a:'<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>'},fld=(ic,ph,at)=>`<div class="ib2">${LIC[ic]}<input ${at} placeholder="${ph}" aria-label="${ph}"></div>`;
 const lwrap=h=>`<div class="lw"><div class="lb"><div class="li">${SVGI}<h2>Welcome</h2></div><div class="lr"><div class="lf">${h}</div></div></div></div>`;
-function authView(){document.body.classList.add('au');$('#nav').innerHTML='';$('#who').innerHTML='';const A=HAS_ADMIN;
+function authView(){document.body.classList.add('au');$('#nav').innerHTML='';$('#who').innerHTML='';const A=HAS_ADMIN||LR=='b';
 $('#m').innerHTML=A?lwrap(`<div class="tb"><button type="button" class="${LR=='b'?'on':''}" onclick="setLR('b')">Pengguna</button><button type="button" class="${LR=='a'?'on':''}" onclick="setLR('a')">Admin</button></div>${fld(LR=='a'?'m':'u',LR=='a'?'Email Admin':'Nama sekolah','id="lu" autocomplete="username" onkeydown="if(event.key==\'Enter\')$(\'#lp\').focus()"')}${fld('l','Password','id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')dologin()"')}<button class="sb" onclick="dologin()"><span>Masuk</span>${LIC.a}</button><p id="am" class="am"></p><div class="fg"><button type="button" onclick="alert('Hubungi Admin pengelola aplikasi untuk mendaftarkan sekolah atau mengatur ulang password.')">Lupa password / butuh bantuan?</button></div><small>${LR=='b'?'Belum terdaftar? Hubungi Admin untuk didaftarkan.':'Khusus pengelola aplikasi.'}</small>`)
 :lwrap(`<div class="lh"><b>PENGATURAN AWAL ADMIN</b></div><p style="color:#667085;font-size:12px;margin:0">Buat akun Admin. Akun dan data tersimpan di browser ini. Setelah masuk, Admin mendaftarkan sekolah yang boleh mengakses.</p>${fld('m','Email Admin','id="su_a" type="email" autocomplete="email"')}${fld('l','Password (minimal 6 karakter)','id="sp_a" type="password" autocomplete="new-password"')}${fld('l','Ulangi password','id="sq_a" type="password" autocomplete="new-password"')}<button class="sb" onclick="dosetup()"><span>Buat akun Admin</span>${LIC.a}</button><p id="am" class="am"></p>`)}
 async function dosetup(){const g=i=>$('#'+i).value,u=g('su_a').trim().toLowerCase(),p=g('sp_a'),q=g('sq_a');
@@ -1358,6 +1367,47 @@ body{background:radial-gradient(1100px 520px at 0% -8%,rgba(15,118,110,.16),tran
  const scan=()=>{const w=document.querySelector('.lw');if(w)decorate(w)};
  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
  scan();
+})();
+</script>
+<input type="file" id="sj-file" accept="application/json,.json">
+<button id="sj-exp" type="button">Unduh sekolah.json</button>
+<button id="sj-imp" type="button">Impor sekolah.json</button>
+<script>
+(()=>{
+ const KU='v2_users';
+ const getU=()=>{try{return JSON.parse(localStorage.getItem(KU))||{}}catch(e){return {}}};
+ const build=()=>({versi:1,dibuat:new Date().toISOString(),sekolah:Object.values(getU()).filter(u=>u.role=='user').map(u=>({id:u.id,email:u.email,nama:u.nama,salt:u.salt,hash:u.hash}))});
+ const exportSJ=()=>{
+  const blob=new Blob([JSON.stringify(build(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sekolah.json';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  localStorage.removeItem('v2_sj_dirty');
+ };
+ const importSJ=async file=>{
+  let j;
+  try{j=JSON.parse(await file.text())}catch(e){return alert('File tidak valid.')}
+  if(!j||!Array.isArray(j.sekolah))return alert('Format sekolah.json tidak sesuai.');
+  const us=getU();let n=0,skip=0;
+  for(const x of j.sekolah){
+   if(!x||!x.email||!x.salt||!x.hash||!x.id){skip++;continue}
+   const cur=us[x.email];
+   if(cur&&cur.role=='admin'){skip++;continue}
+   us[x.email]={id:x.id,email:x.email,role:'user',nama:x.nama||x.email,salt:x.salt,hash:x.hash};n++;
+  }
+  localStorage.setItem(KU,JSON.stringify(us));
+  alert('Impor selesai: '+n+' sekolah ditambahkan/diperbarui'+(skip?', '+skip+' dilewati.':'.')+' Silakan login.');
+ };
+ const exp=document.getElementById('sj-exp'),imp=document.getElementById('sj-imp'),fi=document.getElementById('sj-file');
+ exp.onclick=exportSJ;
+ imp.onclick=()=>fi.click();
+ fi.onchange=()=>{if(fi.files[0])importSJ(fi.files[0]);fi.value=''};
+ setInterval(()=>{
+  const role=typeof ROLE!=='undefined'?ROLE:null;
+  exp.style.display=role=='a'?'block':'none';
+  imp.style.display=(!role&&document.querySelector('.lw'))?'block':'none';
+  exp.classList.toggle('dirty',localStorage.getItem('v2_sj_dirty')==='1');
+  exp.textContent=localStorage.getItem('v2_sj_dirty')==='1'?'Unduh sekolah.json (ada perubahan)':'Unduh sekolah.json';
+ },700);
 })();
 </script>
 </body></html>
