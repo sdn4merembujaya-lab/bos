@@ -1370,23 +1370,25 @@ body{background:radial-gradient(1100px 520px at 0% -8%,rgba(15,118,110,.16),tran
 })();
 </script>
 <input type="file" id="sj-file" accept="application/json,.json">
-<button id="sj-exp" type="button">Unduh sekolah.json</button>
-<button id="sj-imp" type="button">Impor sekolah.json</button>
+<button id="sj-exp" type="button">Unduh guru.json</button>
+<button id="sj-imp" type="button">Impor guru.json</button>
 <script>
 (()=>{
  const KU='v2_users';
  const getU=()=>{try{return JSON.parse(localStorage.getItem(KU))||{}}catch(e){return {}}};
+ const hasLocalAdmin=()=>Object.values(getU()).some(u=>u.role=='admin');
  const build=()=>({versi:1,dibuat:new Date().toISOString(),sekolah:Object.values(getU()).filter(u=>u.role=='user').map(u=>({id:u.id,email:u.email,nama:u.nama,salt:u.salt,hash:u.hash}))});
  const exportSJ=()=>{
   const blob=new Blob([JSON.stringify(build(),null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sekolah.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='guru.json';
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
   localStorage.removeItem('v2_sj_dirty');
  };
- const importSJ=async file=>{
+ /* Membaca daftar akun dari teks JSON, lalu menggabungkannya ke browser ini. Akun Admin tidak pernah ditimpa. */
+ const mergeTxt=txt=>{
   let j;
-  try{j=JSON.parse(await file.text())}catch(e){return alert('File tidak valid.')}
-  if(!j||!Array.isArray(j.sekolah))return alert('Format sekolah.json tidak sesuai.');
+  try{j=JSON.parse(txt)}catch(e){return {error:'File tidak valid.'}}
+  if(!j||!Array.isArray(j.sekolah))return {error:'Format guru.json tidak sesuai.'};
   const us=getU();let n=0,skip=0;
   for(const x of j.sekolah){
    if(!x||!x.email||!x.salt||!x.hash||!x.id){skip++;continue}
@@ -1395,18 +1397,42 @@ body{background:radial-gradient(1100px 520px at 0% -8%,rgba(15,118,110,.16),tran
    us[x.email]={id:x.id,email:x.email,role:'user',nama:x.nama||x.email,salt:x.salt,hash:x.hash};n++;
   }
   localStorage.setItem(KU,JSON.stringify(us));
-  alert('Impor selesai: '+n+' sekolah ditambahkan/diperbarui'+(skip?', '+skip+' dilewati.':'.')+' Silakan login.');
+  return {n,skip};
+ };
+ const importFile=async file=>{
+  const r=mergeTxt(await file.text());
+  if(r.error)return alert(r.error);
+  alert('Impor selesai: '+r.n+' sekolah ditambahkan/diperbarui'+(r.skip?', '+r.skip+' dilewati.':'.')+' Silakan login.');
+ };
+ /* Otomatis memuat guru.json dari repository. Hanya dilakukan di browser sekolah (bukan browser yang punya akun Admin). */
+ const autoLoad=async()=>{
+  if(hasLocalAdmin())return;
+  try{
+   const r=await fetch('guru.json',{cache:'no-store'});
+   if(!r.ok)return;
+   mergeTxt(await r.text());
+  }catch(e){}
  };
  const exp=document.getElementById('sj-exp'),imp=document.getElementById('sj-imp'),fi=document.getElementById('sj-file');
  exp.onclick=exportSJ;
  imp.onclick=()=>fi.click();
- fi.onchange=()=>{if(fi.files[0])importSJ(fi.files[0]);fi.value=''};
+ fi.onchange=()=>{if(fi.files[0])importFile(fi.files[0]);fi.value=''};
+ (async()=>{
+  await autoLoad();
+  const adminHere=hasLocalAdmin();
+  if(!adminHere&&!(typeof ROLE!=='undefined'&&ROLE)){
+   if(Object.keys(getU()).length)HAS_ADMIN=true;
+   LR='b';
+   if(typeof draw==='function')draw();
+  }
+ })();
  setInterval(()=>{
   const role=typeof ROLE!=='undefined'?ROLE:null;
+  const dirty=localStorage.getItem('v2_sj_dirty')==='1';
   exp.style.display=role=='a'?'block':'none';
   imp.style.display=(!role&&document.querySelector('.lw'))?'block':'none';
-  exp.classList.toggle('dirty',localStorage.getItem('v2_sj_dirty')==='1');
-  exp.textContent=localStorage.getItem('v2_sj_dirty')==='1'?'Unduh sekolah.json (ada perubahan)':'Unduh sekolah.json';
+  exp.classList.toggle('dirty',dirty);
+  exp.textContent=dirty?'Unduh guru.json (ada perubahan)':'Unduh guru.json';
  },700);
 })();
 </script>
